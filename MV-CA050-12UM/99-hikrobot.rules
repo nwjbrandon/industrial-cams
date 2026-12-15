@@ -1,0 +1,2 @@
+# Give non-root users access to Hikrobot USB3 Vision cameras (VID 0x2bdf)
+SUBSYSTEM=="usb", ATTRS{idVendor}=="2bdf", MODE="0666"
