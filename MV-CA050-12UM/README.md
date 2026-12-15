@@ -8,7 +8,7 @@
 | Sensor | 5 MP monochrome, 2448 × 2048 |
 | Pixel formats | Mono8, Mono10, Mono12 (packed variants not supported by `main.py`) |
 
-The MindVision SDK in this repo does **not** support this camera. `main.py` uses
+The MindVision SDK does **not** support this camera. `main.py` uses
 [Aravis](https://github.com/AravisProject/aravis), an open-source GenICam / USB3 Vision
 library available from Ubuntu's package repositories (no vendor SDK required).
 
@@ -64,6 +64,7 @@ arv-viewer-0.8                            # optional GUI
 | Symptom | Fix |
 |---|---|
 | `No camera found` | Check `lsusb` shows `2bdf:0001`. If it does, the udev rule isn't applied: redo step 2 and replug. |
+| `No MV-CA050-12UM found among the cameras above` | Another camera is attached but not this one. Each folder's `main.py` opens only its own model (use `--device` to override). |
 | `Namespace Aravis not available` | `gir1.2-aravis-0.8` not installed, or venv created without `--system-site-packages`. |
 | `Timed out waiting for a frame` | `TriggerMode` is `"On"` and no trigger arrived, or exposure is very long. |
 | Dropped/incomplete frames | Use a USB 3 port and cable; reduce `AcquisitionFrameRate` or the region size. |
