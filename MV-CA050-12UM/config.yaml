@@ -1,0 +1,115 @@
+# Configuration for the Hikrobot MV-CA050-12UM, loaded by main.py.
+#
+#   python3 main.py                      # uses this file (config.yaml next to main.py)
+#   python3 main.py --config other.yaml  # uses another file
+#
+# Command-line flags (--exposure, --gain, --pixel-format, -n, --out, --preview,
+# --video, --duration, --codec, --video-fps) override the matching values in this file.
+
+# ---------------------------------------------------------------------------
+# What the script does
+# ---------------------------------------------------------------------------
+capture:
+  num: 1               # frames to save when not in preview mode
+  out: ../captures     # output folder (relative to this file, or absolute)
+  preview: false       # true = live window ('s' saves, 'q' quits)
+
+  # ---- Video recording ---------------------------------------------------
+  video: false         # true = record a video instead of saving PNG frames
+                       # (with preview: true, the live window is shown while recording)
+  video_duration: 10   # seconds to record; 0 = until 'q' (preview window) or Ctrl+C
+  video_codec: mp4v    # mp4v -> .mp4  MPEG-4, plays almost everywhere (default)
+                       # avc1 -> .mp4  H.264, smaller files, slower to encode
+                       # XVID -> .avi  fastest encoder, use if frames are being dropped
+                       # MJPG -> .avi  Motion-JPEG, large files, every frame a JPEG
+                       # FFV1 -> .mkv  lossless (exact pixels), very large and slow
+  video_fps: null      # frame rate written into the file; null = camera's actual rate
+                       # (set it lower than the camera rate for slow motion playback)
+                       # Videos are 8-bit grayscale: Mono10/Mono12 are scaled down to 8 bits.
+
+# ---------------------------------------------------------------------------
+# Camera settings (GenICam feature names, written to the camera in this order)
+#
+# Any feature the camera exposes can be added here, spelled exactly as the
+# camera names it (case-sensitive). To see them all, with current values:
+#   python3 main.py --list-features
+# Remove a line (or comment it out) to leave that setting as it is on the camera.
+# Order matters: e.g. turn an "Auto" mode Off before setting the manual value,
+# and set binning before Width/Height (binning changes the maximum size).
+# ---------------------------------------------------------------------------
+camera:
+  # ---- Image format ------------------------------------------------------
+  PixelFormat: Mono8        # Mono8 | Mono10 | Mono12
+                            # Mono10/12 are saved as 16-bit PNG.
+                            # (Mono10Packed/Mono12Packed exist but main.py can't decode them.)
+
+  # Binning sums/averages neighbouring pixels: smaller, brighter, less noisy image.
+  BinningHorizontal: BinningHorizontal1   # BinningHorizontal1 | 2 | 4
+  BinningVertical: BinningVertical1       # BinningVertical1 | 2 | 4
+  # Decimation skips pixels: smaller image, no brightness gain.
+  DecimationHorizontal: DecimationHorizontal1   # DecimationHorizontal1 | 2
+  DecimationVertical: DecimationVertical1       # DecimationVertical1 | 2
+
+  # Region of interest (crop). Full sensor is 2448 x 2048.
+  # Width must be a multiple of 8, Height a multiple of 4 (min 32).
+  # OffsetX + Width <= 2448, OffsetY + Height <= 2048.
+  # A smaller region also allows a higher frame rate.
+  Width: 2448
+  Height: 2048
+  OffsetX: 0                # multiple of 8
+  OffsetY: 0                # multiple of 4
+
+  ReverseX: false           # mirror left-right
+  ReverseY: false           # flip upside-down
+
+  TestPattern: "Off"        # "Off" | MonoBar | ObliqueMonoBar | TestImage1 (useful to test the pipeline)
+                            # (quote "Off"/"On": unquoted, YAML reads them as booleans)
+
+  # ---- Acquisition / frame rate -----------------------------------------
+  AcquisitionMode: Continuous         # Continuous | SingleFrame
+  AcquisitionFrameRateEnable: true    # true = cap the frame rate at AcquisitionFrameRate
+                                      # false = run as fast as exposure/USB bandwidth allow
+  AcquisitionFrameRate: 30.0          # frames per second (measured max ~47 fps at full
+                                      # resolution Mono8 over USB3; more with a smaller region)
+
+  # ---- Exposure ----------------------------------------------------------
+  ExposureAuto: "Off"       # "Off" | Once | Continuous
+                            # Once = adjust once then hold; Continuous = keep adjusting
+  ExposureTime: 5000.0      # microseconds (15 .. 9999500). Only used when ExposureAuto is "Off".
+                            # Exposure also limits frame rate: max fps ~= 1e6 / ExposureTime.
+  # Limits used when ExposureAuto is Once/Continuous:
+  # AutoExposureTimeLowerLimit: 15
+  # AutoExposureTimeUpperLimit: 20000
+
+  # ---- Gain and tone -----------------------------------------------------
+  GainAuto: "Off"           # "Off" | Once | Continuous
+  Gain: 0.0                 # dB (0 .. ~24). Higher = brighter but noisier.
+  # AutoGainLowerLimit: 0.0
+  # AutoGainUpperLimit: 24.0
+
+  BlackLevelEnable: true
+  BlackLevel: 240           # 0 .. 4095, offset added to every pixel (raise if blacks are clipped)
+
+  GammaEnable: false
+  GammaSelector: User       # User | sRGB
+  Gamma: 0.7                # 0 .. 4, used when GammaSelector is User (<1 brightens shadows)
+
+  # DigitalShiftEnable: false
+  # DigitalShift: 0.0       # -6 .. 6, digital brightness multiplier (in powers of 2)
+
+  # ---- Triggering --------------------------------------------------------
+  # TriggerMode "Off" = free-running (camera streams continuously).
+  # TriggerMode "On"  = one frame burst per trigger signal from TriggerSource.
+  TriggerSelector: FrameBurstStart
+  TriggerMode: "Off"            # "Off" | "On"
+  TriggerSource: Line0          # Software | Line0 | Line2 | Counter0 | Anyway
+                                # Line0 = opto-isolated input on the I/O connector
+  TriggerActivation: RisingEdge # RisingEdge | FallingEdge | LevelHigh | LevelLow | AnyEdge
+  TriggerDelay: 0.0             # microseconds between trigger and exposure start
+  # AcquisitionBurstFrameCount: 1   # frames captured per trigger (1 .. 1023)
+
+  # ---- Digital I/O (strobe out for a light, etc.) ------------------------
+  # LineSelector picks which line the following settings apply to.
+  # LineSelector: Line1
+  # LineMode: Strobe            # Input | Strobe
+  # LineDebouncerTime: 50       # microseconds, input-line debounce

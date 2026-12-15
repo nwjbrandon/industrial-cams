@@ -1,0 +1,6 @@
+__pycache__/
+.venv/
+
+# Keep the captures folder, but not the images/videos written into it
+captures/*
+!captures/.gitkeep
