@@ -31,9 +31,11 @@ from gi.repository import Aravis  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_CONFIG = os.path.join(HERE, "config.yaml")
 ROI_FEATURES = ("Width", "Height", "OffsetX", "OffsetY")
+MODEL = "MV-CA050-12UM"     # model name the camera reports over USB
 
 
 def open_camera(device_id=None):
+    """Open the camera. Without device_id, picks the first MV-CA050-12UM (other cameras are skipped)."""
     Aravis.update_device_list()
     n = Aravis.get_n_devices()
     if n == 0:
@@ -41,7 +43,12 @@ def open_camera(device_id=None):
     for i in range(n):
         print(f"{i}: {Aravis.get_device_vendor(i)} {Aravis.get_device_model(i)} "
               f"SN={Aravis.get_device_serial_nbr(i)} ({Aravis.get_device_protocol(i)})")
-    cam = Aravis.Camera.new(device_id)  # None = first camera
+    if device_id is None:
+        matches = [i for i in range(n) if Aravis.get_device_model(i) == MODEL]
+        if not matches:
+            sys.exit(f"No {MODEL} found among the cameras above (use --device to pick another one)")
+        device_id = Aravis.get_device_id(matches[0])
+    cam = Aravis.Camera.new(device_id)
     print(f"Opened {cam.get_vendor_name()} {cam.get_model_name()} SN={cam.get_device_serial_number()}")
     return cam
 
@@ -302,7 +309,7 @@ def main():
     p.add_argument("--duration", type=float, help="video length in seconds, 0 = until 'q'/Ctrl+C (overrides capture.video_duration)")
     p.add_argument("--codec", choices=sorted(VIDEO_CODECS), help="video codec (overrides capture.video_codec)")
     p.add_argument("--video-fps", type=float, help="frame rate stored in the video file (overrides capture.video_fps; default: camera frame rate)")
-    p.add_argument("--device", default=None, help="Aravis device id (default: first camera)")
+    p.add_argument("--device", default=None, help="Aravis device id (default: first MV-CA050-12UM)")
     p.add_argument("--list-features", action="store_true", help="print all camera features and exit")
     args = p.parse_args()
 

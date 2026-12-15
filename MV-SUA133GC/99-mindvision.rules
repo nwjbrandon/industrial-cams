@@ -1,0 +1,2 @@
+# Give non-root users access to MindVision USB cameras (VID 0xf622)
+SUBSYSTEM=="usb", ATTRS{idVendor}=="f622", MODE="0666"
